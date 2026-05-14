@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chicken Little — Sistema de Gestión de Pedidos</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:    #0f1f3d;
+  --blue:    #1a3a6b;
+  --accent:  #e8a020;
+  --accent2: #2ecc8a;
+  --danger:  #e84040;
+  --warn:    #e8a020;
+  --info:    #3a8fd4;
+  --bg:      #f4f6fb;
+  --card:    #ffffff;
+  --border:  #e2e6f0;
+  --text:    #1a1f2e;
+  --muted:   #6b7494;
+  --radius:  10px;
+  --shadow:  0 2px 12px rgba(15,31,61,.08);
+  --shadow-lg: 0 8px 32px rgba(15,31,61,.14);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ── SCREENS ── */
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: flex; flex-direction: column; }
+
+/* ══════════════════════════════════════
+   1. LOGIN
+══════════════════════════════════════ */
+#screen-login {
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 60%, #1e5080 100%);
+  position: relative;
+  overflow: hidden;
+}
+#screen-login::before {
+  content:'';
+  position:absolute; inset:0;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(232,160,32,.18) 0%, transparent 70%);
+}
+#screen-login::after {
+  content:'';
+  position:absolute;
+  width:500px; height:500px;
+  border-radius:50%;
+  border: 1.5px solid rgba(255,255,255,.06);
+  bottom:-200px; right:-150px;
+}
+
+.login-card {
+  position: relative;
+  background: var(--card);
+  border-radius: 20px;
+  padding: 48px 44px 40px;
+  width: 400px;
+  box-shadow: var(--shadow-lg);
+  animation: slideUp .4s ease;
+}
+@keyframes slideUp {
+  from { opacity:0; transform:translateY(24px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.login-brand {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.login-logo {
+  width: 56px; height: 56px;
+  background: var(--navy);
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+  margin: 0 auto 14px;
+}
+.login-brand h1 { font-size: 22px; font-weight: 700; color: var(--navy); }
+.login-brand p  { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+.form-group { margin-bottom: 18px; }
+.form-group label {
+  display: block;
+  font-size: 12px; font-weight: 600;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  margin-bottom: 7px;
+}
+.form-group input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  transition: border-color .2s, box-shadow .2s;
+  outline: none;
+}
+.form-group input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(26,58,107,.1);
+  background: #fff;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 13px;
+  background: var(--navy);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 14px; font-weight: 600;
+  cursor: pointer;
+  letter-spacing: .03em;
+  transition: background .2s, transform .1s;
+  margin-top: 6px;
+}
+.btn-primary:hover  { background: var(--blue); }
+.btn-primary:active { transform: scale(.98); }
+
+.login-hint {
+  margin-top: 20px;
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.login-hint strong { color: var(--text); font-family: 'DM Mono', monospace; }
+.login-hint .row { display: flex; justify-content: space-between; margin-bottom: 3px; }
+.login-hint .row:last-child { margin-bottom: 0; }
+
+/* ══════════════════════════════════════
+   TOPBAR (shared)
+══════════════════════════════════════ */
+.topbar {
+  display: flex; align-items: center;
+  background: var(--navy);
+  padding: 0 24px;
+  height: 56px;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.topbar-brand {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 700; font-size: 16px; color: #fff;
+}
+.topbar-brand span { font-size: 20px; }
+.topbar-divider { flex: 1; }
+.topbar-page { font-size: 13px; color: rgba(255,255,255,.55); }
+.topbar-user {
+  display: flex; align-items: center; gap: 10px;
+}
+.topbar-avatar {
+  width: 32px; height: 32px;
+  background: var(--accent);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: var(--navy);
+}
+.topbar-name { font-size: 13px; color: rgba(255,255,255,.8); }
+.topbar-role {
+  font-size: 11px;
+  background: rgba(255,255,255,.12);
+  color: rgba(255,255,255,.7);
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+.btn-logout {
+  padding: 6px 14px;
+  background: rgba(255,255,255,.1);
+  color: rgba(255,255,255,.8);
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 7px;
+  font-family: inherit; font-size: 12px; font-weight: 500;
+  cursor: pointer;
+  transition: background .2s;
+}
+.btn-logout:hover { background: rgba(255,255,255,.18); }
+
+/* ══════════════════════════════════════
+   2. MENÚ PRINCIPAL
+══════════════════════════════════════ */
+#screen-menu .body { flex: 1; padding: 28px 28px 20px; }
+
+.menu-welcome {
+  margin-bottom: 24px;
+}
+.menu-welcome h2 { font-size: 20px; font-weight: 700; color: var(--navy); }
+.menu-welcome p  { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  max-width: 860px;
+}
+.menu-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 24px 20px 20px;
+  cursor: pointer;
+  transition: border-color .2s, box-shadow .2s, transform .15s;
+  display: flex; flex-direction: column; gap: 12px;
+  position: relative;
+  overflow: hidden;
+}
+.menu-card:hover {
+  border-color: var(--blue);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-2px);
+}
+.menu-card.disabled { opacity: .55; cursor: not-allowed; }
+.menu-card.disabled:hover { transform: none; box-shadow: none; border-color: var(--border); }
+
+.menu-card-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+}
+.menu-card h3 { font-size: 14px; font-weight: 600; color: var(--navy); }
+.menu-card p  { font-size: 12px; color: var(--muted); }
+.menu-card-badge {
+  position: absolute; top: 14px; right: 14px;
+  font-size: 10px; font-weight: 600; padding: 2px 8px;
+  border-radius: 20px; letter-spacing:.03em;
+}
+.badge-active  { background: #e6f9f1; color: #1a9060; }
+.badge-dev     { background: #f0f0f5; color: #9090a0; }
+
+/* ══════════════════════════════════════
+   LAYOUT COMPARTIDO (sidebar + content)
+══════════════════════════════════════ */
+.page-layout {
+  display: flex; flex: 1; overflow: hidden;
+}
+.sidebar {
+  width: 220px; flex-shrink: 0;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+  padding: 16px 0;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.sidebar-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 18px;
+  font-size: 13px; font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+  border-radius: 0;
+}
+.sidebar-item:hover    { background: var(--bg); color: var(--navy); }
+.sidebar-item.active   { background: #eef2ff; color: var(--blue); font-weight: 600; }
+.sidebar-item .si-icon { font-size: 16px; width: 22px; text-align: center; }
+.sidebar-section {
+  font-size: 10px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); padding: 12px 18px 4px;
+}
+.sidebar-spacer { flex: 1; }
+
+.page-content { flex: 1; overflow-y: auto; padding: 24px; }
+
+/* ══════════════════════════════════════
+   3. REGISTRAR PEDIDO
+══════════════════════════════════════ */
+.pedido-layout { display: grid; grid-template-columns: 300px 1fr; gap: 20px; height: 100%; }
+
+.panel {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.panel-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.panel-header h3 { font-size: 13px; font-weight: 600; color: var(--navy); }
+.panel-body { padding: 16px 18px; }
+
+.field-group { margin-bottom: 14px; }
+.field-group label {
+  display: block; font-size: 11px; font-weight: 600;
+  color: var(--muted); text-transform: uppercase; letter-spacing: .04em;
+  margin-bottom: 6px;
+}
+.field-group select,
+.field-group input {
+  width: 100%; padding: 9px 12px;
+  border: 1.5px solid var(--border); border-radius: 8px;
+  font-family: inherit; font-size: 13px; color: var(--text);
+  background: var(--bg); outline: none;
+  transition: border-color .2s;
+}
+.field-group select:focus,
+.field-group input:focus  { border-color: var(--blue); background: #fff; }
+
+.qty-row { display: flex; align-items: center; gap: 8px; }
+.qty-btn {
+  width: 32px; height: 32px;
+  background: var(--bg); border: 1.5px solid var(--border);
+  border-radius: 7px; font-size: 18px; font-weight: 300;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: var(--navy); transition: background .15s;
+  flex-shrink: 0;
+}
+.qty-btn:hover { background: #e2e6f0; }
+.qty-input {
+  width: 50px; text-align: center;
+  padding: 7px 4px; border: 1.5px solid var(--border);
+  border-radius: 7px; font-family: 'DM Mono', monospace;
+  font-size: 14px; font-weight: 500; background: #fff; outline: none;
+}
+
+.btn-add {
+  width: 100%; padding: 11px;
+  background: var(--blue); color: #fff;
+  border: none; border-radius: 9px;
+  font-family: inherit; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: background .2s;
+  margin-top: 4px;
+}
+.btn-add:hover { background: var(--navy); }
+
+/* Tabla del pedido */
+.order-table { width: 100%; border-collapse: collapse; }
+.order-table th {
+  text-align: left; padding: 10px 14px;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase;
+  color: var(--muted);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.order-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.order-table tr:last-child td { border-bottom: none; }
+.order-table tr:hover td { background: #fafbff; }
+
+.btn-del {
+  background: none; border: none; cursor: pointer;
+  color: var(--danger); font-size: 16px; padding: 2px 6px;
+  border-radius: 5px; transition: background .15s;
+}
+.btn-del:hover { background: #fff0f0; }
+
+.order-total-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+.order-total-label { font-size: 13px; color: var(--muted); font-weight: 500; }
+.order-total-val   { font-size: 20px; font-weight: 700; color: var(--navy); font-family: 'DM Mono', monospace; }
+
+.btn-confirm {
+  width: calc(100% - 36px); margin: 14px 18px;
+  padding: 13px;
+  background: var(--accent2); color: #fff;
+  border: none; border-radius: 9px;
+  font-family: inherit; font-size: 14px; font-weight: 700;
+  cursor: pointer; letter-spacing: .02em;
+  transition: background .2s, transform .1s;
+}
+.btn-confirm:hover  { background: #27b87a; }
+.btn-confirm:active { transform: scale(.98); }
+
+/* ══════════════════════════════════════
+   4. VER PEDIDOS
+══════════════════════════════════════ */
+.pedidos-layout { display: grid; grid-template-columns: 1fr 300px; gap: 20px; }
+
+.status-tabs {
+  display: flex; gap: 4px;
+  margin-bottom: 16px;
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 4px;
+  width: fit-content;
+}
+.status-tab {
+  padding: 7px 16px;
+  border-radius: 7px;
+  font-size: 12px; font-weight: 600;
+  cursor: pointer;
+  border: none; background: none;
+  font-family: inherit;
+  color: var(--muted);
+  transition: background .15s, color .15s;
+}
+.status-tab.active { background: var(--navy); color: #fff; }
+
+.pedidos-table { width: 100%; border-collapse: collapse; }
+.pedidos-table th {
+  text-align: left; padding: 11px 14px;
+  font-size: 11px; font-weight: 700;
+  letter-spacing:.04em; text-transform: uppercase;
+  color: var(--muted); background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.pedidos-table td {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.pedidos-table tr:hover td { background: #fafbff; cursor: pointer; }
+.pedidos-table tr.selected td { background: #eef2ff; }
+
+.tag {
+  display: inline-block; padding: 3px 10px;
+  border-radius: 20px; font-size: 11px; font-weight: 600;
+  letter-spacing: .03em;
+}
+.tag-pendiente     { background: #fff8e6; color: #b07800; }
+.tag-preparacion   { background: #e6f4ff; color: #1a6db0; }
+.tag-listo         { background: #e6fff5; color: #1a9060; }
+.tag-facturado     { background: #f0f0f8; color: #5a5a80; }
+.tag-cancelado     { background: #fff0f0; color: #b02020; }
+
+.detalle-panel {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  height: fit-content;
+  position: sticky; top: 0;
+}
+.detalle-items { padding: 4px 0; }
+.detalle-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.detalle-item:last-child { border-bottom: none; }
+.detalle-item-name  { color: var(--text); font-weight: 500; }
+.detalle-item-qty   { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+.detalle-item-price { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--navy); }
+
+.detalle-footer {
+  padding: 14px 18px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+.detalle-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; color: var(--muted); }
+.detalle-row.total { font-size: 15px; font-weight: 700; color: var(--navy); margin-top: 8px; margin-bottom: 0; }
+.detalle-row span:last-child { font-family: 'DM Mono', monospace; }
+
+.action-btns { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 18px; border-top: 1px solid var(--border); }
+.btn-action {
+  flex: 1; min-width: 100%;
+  padding: 9px 12px;
+  border: none; border-radius: 8px;
+  font-family: inherit; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: opacity .15s;
+}
+.btn-action:hover { opacity: .85; }
+.btn-prep     { background: #e6f4ff; color: #1a6db0; }
+.btn-listo    { background: #e6fff5; color: #1a9060; }
+.btn-facturar { background: var(--navy); color: #fff; }
+.btn-cancel   { background: #fff0f0; color: var(--danger); }
+
+.empty-state {
+  text-align: center; padding: 48px 24px;
+  color: var(--muted);
+}
+.empty-state .es-icon { font-size: 36px; margin-bottom: 10px; }
+.empty-state p { font-size: 13px; }
+
+/* ══════════════════════════════════════
+   5. MESAS
+══════════════════════════════════════ */
+.mesas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 14px;
+  max-width: 700px;
+}
+.mesa-card {
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+}
+.mesa-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.mesa-card.ocupada  { border-color: #f5a623; background: #fffbf0; }
+.mesa-card.disponible { border-color: var(--accent2); }
+.mesa-num  { font-size: 26px; font-weight: 700; font-family: 'DM Mono', monospace; color: var(--navy); }
+.mesa-cap  { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.mesa-est  {
+  margin-top: 8px; font-size: 11px; font-weight: 600; padding: 3px 8px;
+  border-radius: 20px; display: inline-block;
+}
+.mesa-card.disponible .mesa-est { background: #e6fff5; color: #1a9060; }
+.mesa-card.ocupada    .mesa-est { background: #fff4e0; color: #b07800; }
+
+/* ══════════════════════════════════════
+   MODAL
+══════════════════════════════════════ */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(15,31,61,.55); backdrop-filter: blur(3px);
+  z-index: 100; align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--card); border-radius: 16px;
+  padding: 28px 28px 24px; width: 400px;
+  box-shadow: var(--shadow-lg);
+  animation: slideUp .25s ease;
+}
+.modal h3 { font-size: 17px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+.modal p  { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+.modal-btns { display: flex; gap: 10px; }
+.modal-btns button {
+  flex: 1; padding: 11px;
+  border: none; border-radius: 9px;
+  font-family: inherit; font-size: 13px; font-weight: 600;
+  cursor: pointer;
+}
+.modal-cancel  { background: var(--bg); color: var(--muted); border: 1.5px solid var(--border) !important; }
+.modal-confirm { background: var(--accent2); color: #fff; }
+.modal-confirm.danger { background: var(--danger); }
+
+/* receipt */
+.receipt {
+  background: var(--bg); border-radius: 10px;
+  padding: 16px; margin: 12px 0 20px; font-size: 13px;
+}
+.receipt-header { text-align: center; margin-bottom: 12px; }
+.receipt-header h4 { font-size: 15px; font-weight: 700; color: var(--navy); }
+.receipt-header p  { font-size: 11px; color: var(--muted); }
+.receipt-divider { border: none; border-top: 1px dashed var(--border); margin: 10px 0; }
+.receipt-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+.receipt-row span:last-child { font-family: 'DM Mono', monospace; }
+.receipt-row.total { font-weight: 700; font-size: 15px; color: var(--navy); margin-top: 8px; }
+
+/* ══════════════════════════════════════
+   TOAST
+══════════════════════════════════════ */
+#toast-container {
+  position: fixed; bottom: 24px; right: 24px; z-index: 200;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.toast {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--navy); color: #fff;
+  padding: 12px 18px; border-radius: 10px;
+  font-size: 13px; font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  animation: slideUp .3s ease;
+  min-width: 240px;
+}
+.toast.success { background: var(--accent2); }
+.toast.warn    { background: var(--warn); color: var(--navy); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ 1. LOGIN ═══════════════════════════════ -->
+<section id="screen-login" class="screen active">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-logo">🍔</div>
+      <h1>Chicken Little</h1>
+      <p>Sistema de Gestión de Pedidos</p>
+    </div>
+    <div class="form-group">
+      <label>Usuario</label>
+      <input type="text" id="inp-user" placeholder="Ingrese su usuario" value="admin">
+    </div>
+    <div class="form-group">
+      <label>Contraseña</label>
+      <input type="password" id="inp-pass" placeholder="Ingrese su contraseña" value="admin123">
+    </div>
+    <div id="login-error" style="color:var(--danger);font-size:12px;margin-bottom:8px;display:none;">
+      Usuario o contraseña incorrectos.
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Ingresar al sistema</button>
+    <div class="login-hint">
+      <div style="font-size:11px;font-weight:600;margin-bottom:6px;color:var(--muted);">USUARIOS DE PRUEBA</div>
+      <div class="row"><span>admin / admin123</span><strong>Administrador</strong></div>
+      <div class="row"><span>cajero1 / cajero123</span><strong>Cajero</strong></div>
+      <div class="row"><span>cocina1 / cocina123</span><strong>Cocinero</strong></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ 2. MENÚ PRINCIPAL ═══════════════════════════════ -->
+<section id="screen-menu" class="screen">
+  <div class="topbar">
+    <div class="topbar-brand"><span>🍔</span> Chicken Little</div>
+    <div class="topbar-divider"></div>
+    <div class="topbar-user">
+      <div class="topbar-avatar" id="top-avatar">A</div>
+      <div>
+        <div class="topbar-name" id="top-name">Administrador</div>
+      </div>
+      <span class="topbar-role" id="top-role">admin</span>
+      <button class="btn-logout" onclick="doLogout()">Cerrar sesión</button>
+    </div>
+  </div>
+  <div class="body" style="flex:1;padding:28px;">
+    <div class="menu-welcome">
+      <h2>Bienvenido al sistema, <span id="menu-nombre">Administrador</span> 👋</h2>
+      <p>Seleccione un módulo para continuar</p>
+    </div>
+    <div class="menu-grid">
+      <div class="menu-card" onclick="goTo('pedido')">
+        <div class="menu-card-icon" style="background:#eef2ff;">📋</div>
+        <div>
+          <h3>Registrar Pedido</h3>
+          <p>Tomar nueva orden de cliente</p>
+        </div>
+        <span class="menu-card-badge badge-active">Activo</span>
+      </div>
+      <div class="menu-card" onclick="goTo('ver-pedidos')">
+        <div class="menu-card-icon" style="background:#e6fff5;">📄</div>
+        <div>
+          <h3>Ver Pedidos</h3>
+          <p>Lista, estados y facturación</p>
+        </div>
+        <span class="menu-card-badge badge-active">Activo</span>
+      </div>
+      <div class="menu-card" onclick="goTo('mesas')">
+        <div class="menu-card-icon" style="background:#fff8e6;">🪑</div>
+        <div>
+          <h3>Estado de Mesas</h3>
+          <p>Ocupación en tiempo real</p>
+        </div>
+        <span class="menu-card-badge badge-active">Activo</span>
+      </div>
+      <div class="menu-card disabled">
+        <div class="menu-card-icon" style="background:#f5f5f8;">🍽️</div>
+        <div>
+          <h3>Gestión de Menú</h3>
+          <p>Productos y categorías</p>
+        </div>
+        <span class="menu-card-badge badge-dev">Fase 2</span>
+      </div>
+      <div class="menu-card disabled">
+        <div class="menu-card-icon" style="background:#f5f5f8;">👤</div>
+        <div>
+          <h3>Usuarios</h3>
+          <p>Administrar cuentas y roles</p>
+        </div>
+        <span class="menu-card-badge badge-dev">Fase 2</span>
+      </div>
+      <div class="menu-card disabled">
+        <div class="menu-card-icon" style="background:#f5f5f8;">📊</div>
+        <div>
+          <h3>Reportes</h3>
+          <p>Ventas y estadísticas</p>
+        </div>
+        <span class="menu-card-badge badge-dev">Fase 2</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ 3. REGISTRAR PEDIDO ═══════════════════════════════ -->
+<section id="screen-pedido" class="screen">
+  <div class="topbar">
+    <div class="topbar-brand"><span>🍔</span> Chicken Little</div>
+    <div class="topbar-page">/ Registrar Pedido</div>
+    <div class="topbar-divider"></div>
+    <button class="btn-logout" onclick="goTo('menu')">← Volver al menú</button>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:20px;">
+    <div class="pedido-layout">
+      <!-- Panel izquierdo -->
+      <div class="panel">
+        <div class="panel-header"><h3>Datos del pedido</h3></div>
+        <div class="panel-body">
+          <div class="field-group">
+            <label>Mesa</label>
+            <select id="sel-mesa">
+              <option value="1">Mesa 1 — 4 personas</option>
+              <option value="2">Mesa 2 — 4 personas</option>
+              <option value="3">Mesa 3 — 6 personas</option>
+              <option value="4">Mesa 4 — 2 personas</option>
+              <option value="5">Mesa 5 — 4 personas</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Categoría</label>
+            <select id="sel-categoria" onchange="filtrarProductos()">
+              <option value="">— Todas —</option>
+              <option value="Hamburguesas">Hamburguesas</option>
+              <option value="Bebidas">Bebidas</option>
+              <option value="Acompañamientos">Acompañamientos</option>
+              <option value="Postres">Postres</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Producto</label>
+            <select id="sel-producto"></select>
+          </div>
+          <div class="field-group">
+            <label>Cantidad</label>
+            <div class="qty-row">
+              <button class="qty-btn" onclick="cambiarQty(-1)">−</button>
+              <input class="qty-input" type="number" id="inp-qty" value="1" min="1" max="20">
+              <button class="qty-btn" onclick="cambiarQty(1)">+</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Observaciones</label>
+            <input type="text" id="inp-obs" placeholder="Sin cebolla, extra salsa…">
+          </div>
+          <button class="btn-add" onclick="agregarItem()">+ Agregar al pedido</button>
+        </div>
+      </div>
+
+      <!-- Panel derecho -->
+      <div class="panel" style="display:flex;flex-direction:column;">
+        <div class="panel-header">
+          <h3>Detalle del pedido</h3>
+          <span id="items-count" style="font-size:12px;color:var(--muted);">0 ítems</span>
+        </div>
+        <div style="flex:1;overflow-y:auto;">
+          <table class="order-table">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Cant.</th>
+                <th>P. Unit.</th>
+                <th>Subtotal</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="order-tbody">
+              <tr id="empty-order">
+                <td colspan="5" class="empty-state">
+                  <div class="es-icon">🛒</div>
+                  <p>Agregue productos para comenzar</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="order-total-row">
+          <span class="order-total-label">Total del pedido</span>
+          <span class="order-total-val" id="order-total">$0.00</span>
+        </div>
+        <button class="btn-confirm" onclick="confirmarPedido()">✔ Confirmar y enviar a cocina</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ 4. VER PEDIDOS ═══════════════════════════════ -->
+<section id="screen-ver-pedidos" class="screen">
+  <div class="topbar">
+    <div class="topbar-brand"><span>🍔</span> Chicken Little</div>
+    <div class="topbar-page">/ Pedidos</div>
+    <div class="topbar-divider"></div>
+    <button class="btn-logout" onclick="goTo('menu')">← Volver al menú</button>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:20px;">
+    <div class="pedidos-layout">
+      <div>
+        <div class="status-tabs">
+          <button class="status-tab active" onclick="filtrarEstado('todos',this)">Todos</button>
+          <button class="status-tab" onclick="filtrarEstado('pendiente',this)">Pendientes</button>
+          <button class="status-tab" onclick="filtrarEstado('en_preparacion',this)">En cocina</button>
+          <button class="status-tab" onclick="filtrarEstado('listo',this)">Listos</button>
+          <button class="status-tab" onclick="filtrarEstado('facturado',this)">Facturados</button>
+        </div>
+        <div class="panel">
+          <table class="pedidos-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Mesa</th>
+                <th>Cajero</th>
+                <th>Hora</th>
+                <th>Estado</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="pedidos-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <!-- Detalle derecho -->
+      <div>
+        <div class="detalle-panel" id="detalle-panel">
+          <div class="panel-header"><h3>Detalle del pedido</h3></div>
+          <div id="detalle-empty" class="empty-state">
+            <div class="es-icon">👆</div>
+            <p>Seleccione un pedido</p>
+          </div>
+          <div id="detalle-content" style="display:none;">
+            <div class="detalle-items" id="detalle-items"></div>
+            <div class="detalle-footer">
+              <div class="detalle-row"><span>Subtotal</span><span id="det-subtotal">$0.00</span></div>
+              <div class="detalle-row"><span>IVA 12%</span><span id="det-iva">$0.00</span></div>
+              <div class="detalle-row total"><span>Total</span><span id="det-total">$0.00</span></div>
+            </div>
+            <div class="action-btns">
+              <button class="btn-action btn-prep"     onclick="cambiarEstadoPedido('en_preparacion')">En preparación</button>
+              <button class="btn-action btn-listo"    onclick="cambiarEstadoPedido('listo')">✔ Marcar listo</button>
+              <button class="btn-action btn-facturar" onclick="abrirFactura()">$ Generar factura</button>
+              <button class="btn-action btn-cancel"   onclick="cambiarEstadoPedido('cancelado')">✖ Cancelar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ 5. MESAS ═══════════════════════════════ -->
+<section id="screen-mesas" class="screen">
+  <div class="topbar">
+    <div class="topbar-brand"><span>🍔</span> Chicken Little</div>
+    <div class="topbar-page">/ Estado de Mesas</div>
+    <div class="topbar-divider"></div>
+    <button class="btn-logout" onclick="goTo('menu')">← Volver al menú</button>
+  </div>
+  <div style="flex:1;padding:24px;">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+      <h2 style="font-size:17px;font-weight:700;color:var(--navy);">Mapa de Mesas</h2>
+      <div style="display:flex;gap:10px;margin-left:auto;">
+        <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);">
+          <span style="width:10px;height:10px;border-radius:50%;background:var(--accent2);display:inline-block;"></span>Disponible
+        </span>
+        <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);">
+          <span style="width:10px;height:10px;border-radius:50%;background:#f5a623;display:inline-block;"></span>Ocupada
+        </span>
+      </div>
+    </div>
+    <div class="mesas-grid" id="mesas-grid"></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ MODALES ═══════════════════════════════ -->
+<div class="modal-overlay" id="modal-confirm-pedido">
+  <div class="modal">
+    <h3>Confirmar pedido</h3>
+    <p id="modal-pedido-info">¿Enviar pedido a cocina?</p>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="cerrarModal('modal-confirm-pedido')">Cancelar</button>
+      <button class="modal-confirm" onclick="enviarPedido()">Enviar a cocina</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-factura">
+  <div class="modal" style="width:460px;">
+    <h3>Factura generada</h3>
+    <p>Pedido completado exitosamente</p>
+    <div class="receipt" id="receipt-content"></div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="cerrarModal('modal-factura')">Cerrar</button>
+      <button class="modal-confirm" onclick="finalizarFactura()">Finalizar y liberar mesa</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+// ══════════════ DATA ══════════════
+const USUARIOS = [
+  { usuario:'admin',   password:'admin123',  nombre:'Administrador General', rol:'Administrador' },
+  { usuario:'cajero1', password:'cajero123', nombre:'Juan Cajero',            rol:'Cajero' },
+  { usuario:'cocina1', password:'cocina123', nombre:'Pedro Cocinero',         rol:'Cocinero' },
+];
+
+const PRODUCTOS = [
+  { id:1,  nombre:'Hamburguesa Clásica',   categoria:'Hamburguesas',     precio:5.50 },
+  { id:2,  nombre:'Hamburguesa BBQ',       categoria:'Hamburguesas',     precio:6.75 },
+  { id:3,  nombre:'Hamburguesa Doble',     categoria:'Hamburguesas',     precio:7.50 },
+  { id:4,  nombre:'Sánduche de Pollo',     categoria:'Hamburguesas',     precio:5.00 },
+  { id:5,  nombre:'Coca Cola 500ml',       categoria:'Bebidas',          precio:1.50 },
+  { id:6,  nombre:'Jugo Natural',          categoria:'Bebidas',          precio:2.00 },
+  { id:7,  nombre:'Agua Mineral',          categoria:'Bebidas',          precio:0.75 },
+  { id:8,  nombre:'Batido de Fresa',       categoria:'Bebidas',          precio:2.50 },
+  { id:9,  nombre:'Papas Fritas Pequeñas', categoria:'Acompañamientos',  precio:1.75 },
+  { id:10, nombre:'Papas Fritas Grandes',  categoria:'Acompañamientos',  precio:2.50 },
+  { id:11, nombre:'Ensalada Mixta',        categoria:'Acompañamientos',  precio:2.25 },
+  { id:12, nombre:'Helado de Vainilla',    categoria:'Postres',          precio:1.50 },
+  { id:13, nombre:'Sundae de Chocolate',   categoria:'Postres',          precio:2.75 },
+];
+
+const MESAS_DATA = [
+  {id:1,numero:1,capacidad:4,estado:'disponible'},
+  {id:2,numero:2,capacidad:4,estado:'disponible'},
+  {id:3,numero:3,capacidad:6,estado:'ocupada'},
+  {id:4,numero:4,capacidad:2,estado:'disponible'},
+  {id:5,numero:5,capacidad:4,estado:'ocupada'},
+  {id:6,numero:6,capacidad:6,estado:'disponible'},
+];
+
+let PEDIDOS = [
+  { id:1001, mesa:'Mesa 3', cajero:'Juan Cajero', hora:'09:14', estado:'en_preparacion', items:[
+      {nombre:'Hamburguesa BBQ',    qty:2, precio:6.75},
+      {nombre:'Coca Cola 500ml',    qty:2, precio:1.50},
+      {nombre:'Papas Fritas Grandes',qty:1,precio:2.50},
+  ]},
+  { id:1002, mesa:'Mesa 5', cajero:'Juan Cajero', hora:'09:27', estado:'pendiente', items:[
+      {nombre:'Sánduche de Pollo',  qty:1, precio:5.00},
+      {nombre:'Jugo Natural',       qty:1, precio:2.00},
+  ]},
+  { id:1003, mesa:'Mesa 1', cajero:'Juan Cajero', hora:'08:55', estado:'listo', items:[
+      {nombre:'Hamburguesa Clásica',qty:3, precio:5.50},
+      {nombre:'Agua Mineral',       qty:3, precio:0.75},
+  ]},
+];
+
+let nextPedidoId = 1004;
+let itemsPedido  = [];
+let pedidoSelId  = null;
+let filtroEstado = 'todos';
+let usuarioActual = null;
+
+// ══════════════ NAVEGACIÓN ══════════════
+function goTo(screen) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + screen).classList.add('active');
+  if (screen === 'ver-pedidos') renderPedidos();
+  if (screen === 'mesas')       renderMesas();
+  if (screen === 'pedido')      initPedidoScreen();
+}
+
+// ══════════════ LOGIN ══════════════
+function doLogin() {
+  const u = document.getElementById('inp-user').value.trim();
+  const p = document.getElementById('inp-pass').value.trim();
+  const found = USUARIOS.find(x => x.usuario === u && x.password === p);
+  if (!found) {
+    document.getElementById('login-error').style.display = 'block'; return;
+  }
+  document.getElementById('login-error').style.display = 'none';
+  usuarioActual = found;
+  document.getElementById('top-avatar').textContent = found.nombre[0].toUpperCase();
+  document.getElementById('top-name').textContent   = found.nombre;
+  document.getElementById('top-role').textContent   = found.rol;
+  document.getElementById('menu-nombre').textContent = found.nombre.split(' ')[0];
+  goTo('menu');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('screen-login').classList.contains('active'))
+    doLogin();
+});
+
+function doLogout() { goTo('login'); }
+
+// ══════════════ REGISTRAR PEDIDO ══════════════
+function initPedidoScreen() {
+  itemsPedido = [];
+  filtrarProductos();
+  renderOrderTable();
+}
+
+function filtrarProductos() {
+  const cat = document.getElementById('sel-categoria').value;
+  const sel = document.getElementById('sel-producto');
+  const lista = cat ? PRODUCTOS.filter(p => p.categoria === cat) : PRODUCTOS;
+  sel.innerHTML = lista.map(p =>
+    `<option value="${p.id}">${p.nombre} — $${p.precio.toFixed(2)}</option>`
+  ).join('');
+}
+
+function cambiarQty(d) {
+  const inp = document.getElementById('inp-qty');
+  inp.value = Math.max(1, Math.min(20, parseInt(inp.value || 1) + d));
+}
+
+function agregarItem() {
+  const pid = parseInt(document.getElementById('sel-producto').value);
+  const prod = PRODUCTOS.find(p => p.id === pid);
+  const qty  = parseInt(document.getElementById('inp-qty').value) || 1;
+  const obs  = document.getElementById('inp-obs').value.trim();
+  if (!prod) return;
+
+  const exist = itemsPedido.find(i => i.id === pid);
+  if (exist) { exist.qty += qty; }
+  else { itemsPedido.push({ id:pid, nombre:prod.nombre, precio:prod.precio, qty, obs }); }
+
+  document.getElementById('inp-obs').value = '';
+  document.getElementById('inp-qty').value = 1;
+  renderOrderTable();
+  toast('Producto agregado', 'success');
+}
+
+function quitarItem(idx) {
+  itemsPedido.splice(idx, 1);
+  renderOrderTable();
+}
+
+function renderOrderTable() {
+  const tbody = document.getElementById('order-tbody');
+  const count = document.getElementById('items-count');
+  if (!itemsPedido.length) {
+    tbody.innerHTML = `<tr id="empty-order"><td colspan="5" class="empty-state"><div class="es-icon">🛒</div><p>Agregue productos para comenzar</p></td></tr>`;
+    document.getElementById('order-total').textContent = '$0.00';
+    count.textContent = '0 ítems';
+    return;
+  }
+  let total = 0;
+  tbody.innerHTML = itemsPedido.map((it, i) => {
+    total += it.qty * it.precio;
+    return `<tr>
+      <td><div style="font-weight:500">${it.nombre}</div>${it.obs ? `<div style="font-size:11px;color:var(--muted)">${it.obs}</div>` : ''}</td>
+      <td><span style="font-family:'DM Mono',monospace">${it.qty}</span></td>
+      <td style="font-family:'DM Mono',monospace">$${it.precio.toFixed(2)}</td>
+      <td style="font-family:'DM Mono',monospace;font-weight:600">$${(it.qty*it.precio).toFixed(2)}</td>
+      <td><button class="btn-del" onclick="quitarItem(${i})">✕</button></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('order-total').textContent = `$${total.toFixed(2)}`;
+  count.textContent = `${itemsPedido.length} ítem${itemsPedido.length>1?'s':''}`;
+}
+
+function confirmarPedido() {
+  if (!itemsPedido.length) { toast('Agregue al menos un producto', 'warn'); return; }
+  const mesa = document.getElementById('sel-mesa').options[document.getElementById('sel-mesa').selectedIndex].text;
+  const total = itemsPedido.reduce((s,i) => s + i.qty*i.precio, 0);
+  document.getElementById('modal-pedido-info').textContent =
+    `¿Enviar pedido a cocina para ${mesa}? Total: $${total.toFixed(2)}`;
+  document.getElementById('modal-confirm-pedido').classList.add('open');
+}
+
+function enviarPedido() {
+  const mesa = document.getElementById('sel-mesa').options[document.getElementById('sel-mesa').selectedIndex].text;
+  const d = new Date(); const hora = d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');
+  PEDIDOS.unshift({
+    id: nextPedidoId++,
+    mesa: mesa.split(' — ')[0],
+    cajero: usuarioActual ? usuarioActual.nombre : 'Cajero',
+    hora,
+    estado: 'pendiente',
+    items: itemsPedido.map(i => ({nombre:i.nombre, qty:i.qty, precio:i.precio}))
+  });
+  cerrarModal('modal-confirm-pedido');
+  itemsPedido = [];
+  renderOrderTable();
+  toast('Pedido enviado a cocina ✔', 'success');
+}
+
+// ══════════════ VER PEDIDOS ══════════════
+function renderPedidos() {
+  const lista = filtroEstado === 'todos' ? PEDIDOS : PEDIDOS.filter(p => p.estado === filtroEstado);
+  const tbody = document.getElementById('pedidos-tbody');
+  if (!lista.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-state"><div class="es-icon">📭</div><p>No hay pedidos</p></td></tr>`;
+    return;
+  }
+  const tags = {
+    pendiente:    ['tag-pendiente','Pendiente'],
+    en_preparacion:['tag-preparacion','En cocina'],
+    listo:        ['tag-listo','Listo'],
+    facturado:    ['tag-facturado','Facturado'],
+    cancelado:    ['tag-cancelado','Cancelado'],
+  };
+  tbody.innerHTML = lista.map(p => {
+    const t = tags[p.estado] || ['',''];
+    const total = p.items.reduce((s,i)=>s+i.qty*i.precio,0);
+    const sel = pedidoSelId === p.id ? 'selected' : '';
+    return `<tr class="${sel}" onclick="selPedido(${p.id})">
+      <td><strong style="font-family:'DM Mono',monospace">#${p.id}</strong></td>
+      <td>${p.mesa}</td>
+      <td style="color:var(--muted)">${p.cajero}</td>
+      <td style="font-family:'DM Mono',monospace">${p.hora}</td>
+      <td><span class="tag ${t[0]}">${t[1]}</span></td>
+      <td style="font-family:'DM Mono',monospace;font-weight:600">$${total.toFixed(2)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filtrarEstado(estado, btn) {
+  filtroEstado = estado;
+  document.querySelectorAll('.status-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderPedidos();
+}
+
+function selPedido(id) {
+  pedidoSelId = id;
+  renderPedidos();
+  const p = PEDIDOS.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('detalle-empty').style.display = 'none';
+  document.getElementById('detalle-content').style.display = 'block';
+  const total = p.items.reduce((s,i)=>s+i.qty*i.precio,0);
+  const iva   = total * 0.12;
+  const sub   = total - iva;
+  document.getElementById('detalle-items').innerHTML = p.items.map(i =>
+    `<div class="detalle-item">
+      <div><div class="detalle-item-name">${i.nombre}</div>
+      <div class="detalle-item-qty">× ${i.qty}</div></div>
+      <div class="detalle-item-price">$${(i.qty*i.precio).toFixed(2)}</div>
+    </div>`
+  ).join('');
+  document.getElementById('det-subtotal').textContent = `$${sub.toFixed(2)}`;
+  document.getElementById('det-iva').textContent      = `$${iva.toFixed(2)}`;
+  document.getElementById('det-total').textContent    = `$${total.toFixed(2)}`;
+}
+
+function cambiarEstadoPedido(nuevoEstado) {
+  if (!pedidoSelId) return;
+  const p = PEDIDOS.find(x => x.id === pedidoSelId);
+  if (p) p.estado = nuevoEstado;
+  renderPedidos();
+  selPedido(pedidoSelId);
+  toast('Estado actualizado', 'success');
+}
+
+function abrirFactura() {
+  const p = PEDIDOS.find(x => x.id === pedidoSelId);
+  if (!p) return;
+  const total = p.items.reduce((s,i)=>s+i.qty*i.precio,0);
+  const iva   = total * 0.12;
+  const sub   = total - iva;
+  const ahora = new Date();
+  const fecha = ahora.toLocaleDateString('es-EC') + ' ' + ahora.toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('receipt-content').innerHTML = `
+    <div class="receipt-header">
+      <h4>🍔 CHICKEN LITTLE</h4>
+      <p>Restaurante de Comida Rápida<br>Pedido #${p.id} — ${p.mesa}</p>
+      <p style="margin-top:4px">${fecha}</p>
+    </div>
+    <hr class="receipt-divider">
+    ${p.items.map(i=>`<div class="receipt-row"><span>${i.qty}× ${i.nombre}</span><span>$${(i.qty*i.precio).toFixed(2)}</span></div>`).join('')}
+    <hr class="receipt-divider">
+    <div class="receipt-row"><span>Subtotal</span><span>$${sub.toFixed(2)}</span></div>
+    <div class="receipt-row"><span>IVA 12%</span><span>$${iva.toFixed(2)}</span></div>
+    <div class="receipt-row total"><span>TOTAL</span><span>$${total.toFixed(2)}</span></div>
+  `;
+  document.getElementById('modal-factura').classList.add('open');
+}
+
+function finalizarFactura() {
+  cambiarEstadoPedido('facturado');
+  cerrarModal('modal-factura');
+  toast('Factura generada. Mesa liberada ✔', 'success');
+}
+
+// ══════════════ MESAS ══════════════
+function renderMesas() {
+  const grid = document.getElementById('mesas-grid');
+  grid.innerHTML = MESAS_DATA.map(m => `
+    <div class="mesa-card ${m.estado}" onclick="clickMesa(${m.id})">
+      <div class="mesa-num">${m.numero}</div>
+      <div class="mesa-cap">${m.capacidad} personas</div>
+      <div class="mesa-est">${m.estado === 'disponible' ? 'Disponible' : 'Ocupada'}</div>
+    </div>
+  `).join('');
+}
+
+function clickMesa(id) {
+  const m = MESAS_DATA.find(x => x.id === id);
+  if (m.estado === 'disponible') {
+    toast(`Mesa ${m.numero} disponible`, 'success');
+  } else {
+    toast(`Mesa ${m.numero} está ocupada`, 'warn');
+  }
+}
+
+// ══════════════ UTILS ══════════════
+function cerrarModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function toast(msg, tipo='') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast ' + tipo;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// Inicializar productos al cargar
+window.addEventListener('load', () => filtrarProductos());
+</script>
+</body>
+</html>
